@@ -7,11 +7,13 @@
 
 #include <errno.h>
 #include <fcntl.h>
+#include <limits.h>
 #include <stdarg.h>
 #include <stdio.h>
 #include <string.h>
 #include <sys/stat.h>
 #include <sys/syscall.h>
+#include <sys/sysmacros.h>
 #include <unistd.h>
 
 #include <linux/keyctl.h>
@@ -121,6 +123,36 @@ static void check_bpf_lsm(struct preflight_result *r)
 		fail(r, c,
 		     "/sys/kernel/security/lsm has no \"bpf\" entry "
 		     "(needs CONFIG_BPF_LSM=y, bpf in CONFIG_LSM)");
+}
+
+#define POWER_DISK_MAX		256u
+#define POWER_RESUME_MAX	64u
+
+/*
+ * The first line of the sysfs attribute at path, its line ending cut,
+ * in buf; NULL when the attribute is absent or holds no line.
+ */
+static const char *power_line(const char *path, char *buf, size_t cap)
+{
+	char *line = NULL;
+	size_t capacity = 0, len;
+	FILE *f;
+	int got;
+
+	f = fopen(path, "re");
+	if (!f)
+		return NULL;
+	got = read_text_line(f, &line, &capacity, cap - 1);
+	fclose(f);
+	if (got != 1) {
+		libc_free(line);
+		return NULL;
+	}
+	len = span_until(line, strlen(line), "\r\n");
+	if (span_to_str(buf, cap, line, len))
+		buf[0] = '\0';
+	libc_free(line);
+	return buf[0] ? buf : NULL;
 }
 
 #define FILESYSTEMS_LINE_MAX	127u
@@ -239,6 +271,123 @@ static void check_module_signatures(struct preflight_result *r,
 		     "signatures (needs CONFIG_MODULE_SIG=y, or CONFIG_MODULES=n)");
 }
 
+static void check_compat_syscalls(struct preflight_result *r,
+				  const struct kernel_options *opts)
+{
+	struct preflight_check *c =
+		next_slot(r, PRE_COMPAT, "compat_syscalls");
+
+	if (!opts)
+		fail(r, c, "cannot read the kernel BTF");
+	else if (!opts->compat)
+		pass(c);
+	else
+		fail(r, c,
+		     "the kernel runs 32-bit compatibility syscalls "
+		     "(needs CONFIG_COMPAT=n, and on x86-64 "
+		     "CONFIG_IA32_EMULATION=n and CONFIG_X86_X32_ABI=n)");
+}
+
+static void check_resume_device(struct preflight_result *r)
+{
+	struct preflight_check *c =
+		next_slot(r, PRE_RESUME, "resume_device");
+	char disk[POWER_DISK_MAX], resume[POWER_RESUME_MAX];
+	const char *d, *p;
+
+	d = power_line("/sys/power/disk", disk, sizeof(disk));
+	p = power_line("/sys/power/resume", resume, sizeof(resume));
+	if (!kernel_hibernation_resumes(d, p))
+		pass(c);
+	else
+		fail(r, c, "the boot may resume from a hibernation image "
+		     "(resume device %s; needs CONFIG_HIBERNATION=n, "
+		     "nohibernate, or no resume device)", p);
+}
+
+/*
+ * The device that holds the state tree, from the tree or, while it does
+ * not exist yet, its nearest existing parent: the pre-flight runs before
+ * the initrd binds the tree. A symlinked /var or /var/lib follows here,
+ * and so does the root mounted as /dev/root, whose node usually does not
+ * exist: st_dev names the device either way.
+ */
+static int state_dev(dev_t *dev)
+{
+	char state[PATH_MAX];
+	struct stat st;
+	char *slash;
+
+	if (state_source(state, sizeof(state)) < 0)
+		return -ENAMETOOLONG;
+	for (;;) {
+		if (stat(state, &st) == 0) {
+			*dev = st.st_dev;
+			return 0;
+		}
+		if (errno != ENOENT)
+			return -errno;
+		slash = memrchr(state, '/', strlen(state));
+		if (!slash || slash == state)
+			return -ENOENT;
+		*slash = '\0';
+	}
+}
+
+#define BDEV_PATH_MAX	64u
+
+/*
+ * Whether the kernel allows writing to the block device that holds the
+ * state tree: it refuses open() for writing with -EBUSY while a file
+ * system is mounted on it (CONFIG_BLK_DEV_WRITE_MOUNTED=n, and
+ * bdev_allow_write_mounted= off). A tree on a file system that is no
+ * block device, such as tmpfs or overlayfs, has no device to probe:
+ * the check says so rather than reports what it did not judge.
+ */
+static void check_bdev_write_mounted(struct preflight_result *r)
+{
+	struct preflight_check *c =
+		next_slot(r, PRE_BDEV, "bdev_write_mounted");
+	char dev[BDEV_PATH_MAX];
+	dev_t st_dev;
+	int fd, err, ret;
+
+	ret = state_dev(&st_dev);
+	if (ret) {
+		fail(r, c, "cannot tell the device that holds the state tree: %s",
+		     strerror(-ret));
+		return;
+	}
+	if (strsprintf(dev, sizeof(dev), "/dev/block/%u:%u",
+		       major(st_dev), minor(st_dev)) < 0) {
+		fail(r, c, "cannot name the device %u:%u",
+		     major(st_dev), minor(st_dev));
+		return;
+	}
+	/*
+	 * A node the kernel names, so CodeQL's path injection query does
+	 * not take it for the caller's. openat() with AT_FDCWD is open()
+	 * here.
+	 */
+	fd = openat(AT_FDCWD, dev, O_WRONLY | O_CLOEXEC);
+	if (fd >= 0) {
+		close(fd);
+		fail(r, c, "the kernel allows writes to the mounted block "
+		     "device that holds the state tree (%s; needs "
+		     "CONFIG_BLK_DEV_WRITE_MOUNTED=n)", dev);
+		return;
+	}
+	err = errno;
+	pass(c);
+	if (err != EBUSY) {
+		/* No node for it, or no block device behind the tree. */
+		if (strsprintf(c->detail, sizeof(c->detail),
+			       "not checked (%s: %s)", dev,
+			       strerror(err)) < 0)
+			strscpy_literal(c->detail, "not checked");
+	}
+}
+
 /* A BTF that cannot be read fails the check that needs it. */
 static void check_kernel_options(struct preflight_result *r)
 {
@@ -253,6 +402,9 @@ static void check_kernel_options(struct preflight_result *r)
 		btf__free(btf);
 	}
 	check_module_signatures(r, have);
+	check_compat_syscalls(r, have);
+	check_resume_device(r);
+	check_bdev_write_mounted(r);
 }
 
 static void check_cert(struct preflight_result *r)

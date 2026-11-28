@@ -7,10 +7,13 @@
  */
 
 #include <stdbool.h>
+#include <string.h>
 
 #include <linux/btf.h>
 
 #include <bpf/btf.h>
+
+#include <shirudo/string.h>
 
 #include "kernel_prereq.h"
 
@@ -28,4 +31,12 @@ void kernel_prereq_options(const struct btf *btf, struct kernel_options *out)
 {
 	out->modules = has_func(btf, "__module_address");
 	out->module_sig = has_func(btf, "mod_verify_sig");
+	out->compat = has_func(btf, "compat_ptr_ioctl");
+}
+
+bool kernel_hibernation_resumes(const char *disk, const char *resume)
+{
+	if (!disk || str_contains(disk, "[disabled]"))
+		return false;
+	return resume && strcmp(resume, "0:0") != 0;
 }

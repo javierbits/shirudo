@@ -50,13 +50,14 @@ static void options_of(const char *const *names, size_t n,
 static void options_of_a_kernel_with_all(void)
 {
 	static const char *const names[] = {
-		"__module_address", "mod_verify_sig",
+		"__module_address", "mod_verify_sig", "compat_ptr_ioctl",
 	};
 	struct kernel_options opts;
 
 	options_of(names, ARRAY_SIZE(names), &opts);
 	EXPECT_TRUE(opts.modules);
 	EXPECT_TRUE(opts.module_sig);
+	EXPECT_TRUE(opts.compat);
 }
 
 static void options_of_a_kernel_with_none(void)
@@ -67,6 +68,7 @@ static void options_of_a_kernel_with_none(void)
 	options_of(names, ARRAY_SIZE(names), &opts);
 	EXPECT_FALSE(opts.modules);
 	EXPECT_FALSE(opts.module_sig);
+	EXPECT_FALSE(opts.compat);
 }
 
 static void modules_without_signatures(void)
@@ -79,10 +81,33 @@ static void modules_without_signatures(void)
 	EXPECT_FALSE(opts.module_sig);
 }
 
+static void hibernation_without_a_resume_device(void)
+{
+	EXPECT_FALSE(kernel_hibernation_resumes("[platform] shutdown reboot "
+						"suspend disk", "0:0"));
+	EXPECT_FALSE(kernel_hibernation_resumes("[platform] shutdown reboot "
+						"suspend disk", NULL));
+}
+
+static void hibernation_with_a_resume_device(void)
+{
+	EXPECT_TRUE(kernel_hibernation_resumes("[platform] shutdown reboot "
+					       "suspend disk", "259:2"));
+}
+
+static void no_hibernation(void)
+{
+	EXPECT_FALSE(kernel_hibernation_resumes(NULL, "259:2"));
+	EXPECT_FALSE(kernel_hibernation_resumes("[disabled]", "259:2"));
+}
+
 static const struct unit_case cases[] = {
 	UNIT_CASE(options_of_a_kernel_with_all),
 	UNIT_CASE(options_of_a_kernel_with_none),
 	UNIT_CASE(modules_without_signatures),
+	UNIT_CASE(hibernation_without_a_resume_device),
+	UNIT_CASE(hibernation_with_a_resume_device),
+	UNIT_CASE(no_hibernation),
 	{}
 };
 
