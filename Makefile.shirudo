@@ -1166,6 +1166,7 @@ build/unit/%: testing/unit/%.c testing/unit/unit.c testing/unit/unit.h \
 build/unit/curl: LDFLAGS += -Wl,--wrap=curl_slist_free_all
 build/unit/bpm_state: LDFLAGS += -Wl,--wrap=state_root_open
 build/unit/bpm_state: testing/unit/bpm_state_test.h
+build/unit/keyring: LDFLAGS += -Wl,--wrap=syscall
 build/unit/upatch_pins: LDFLAGS += -Wl,--wrap=opendir,--wrap=readdir64
 build/unit/image_cache: testing/unit/image_cache_test.h
 build/unit/image_cache: LDFLAGS += -Wl,--wrap=fsetxattr -Wl,--wrap=seal_label \
