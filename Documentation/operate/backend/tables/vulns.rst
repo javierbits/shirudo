@@ -135,7 +135,7 @@ shirudo.node_vulns
 
    :node_id, ak_name, host_name: Node, as in node_status.
    :status, trust: Copied from node_status.
-   :image_id, image_version: From the node's newest record.
+   :image_id, image_version, image_root: From the node's newest record.
    :binding: How far the SBOM can be trusted to describe the node. verified:
       image_root matches the SBOM's.
    :sbom_stale: Newest scan is older than sbom_stale_seconds.
