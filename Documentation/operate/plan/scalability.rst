@@ -218,8 +218,8 @@ two of them: ``bprm_check_security``, ``file_open``, ``inode_link``,
 ``lsm`` upatch therefore has 34 places left on those hooks, 35 on the other
 30 hooks shirudo uses and 36 on every other hook. shirudo does not count
 them: a load that finds the attach point full fails at ``link_create``
-with the kernel's ``E2BIG``, or ``EBUSY`` for ``netfilter``, in category
-``unknown``.
+with the kernel's ``E2BIG`` in category ``hook_full``, whose message
+names the hook, or ``EBUSY`` for ``netfilter`` in category ``unknown``.
 
 One upatch
 ----------

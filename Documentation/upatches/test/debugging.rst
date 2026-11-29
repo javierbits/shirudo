@@ -145,9 +145,11 @@ Find the cause
           or with a changed sysfs. Load from the host's initial
           namespaces.
       * - ``link_create``
-        - ``kernel_abi_unsupported``, ``lsm_denied``, ``binary_mismatch``
+        - ``kernel_abi_unsupported``, ``lsm_denied``, ``binary_mismatch``,
+          ``hook_full``
         - The kernel does not support the attachment, the LSM refused it,
-          or the uprobe binary changed.
+          the uprobe binary changed, or the trampoline hook has no free
+          slot, which ``hook_full`` names in the report.
       * - ``link_create``
         - ``unknown``
         - Any other error. ``EEXIST``: a upatch of the same name is

@@ -180,9 +180,27 @@ static const char *cat_from_attach_err(int err)
 	case -EACCES:
 	case -EPERM:
 		return "lsm_denied";
+	case -E2BIG:
+		return "hook_full";
 	default:
 		return "unknown";
 	}
+}
+
+/*
+ * attach_and_pin_progs() names the program it failed on; a full
+ * trampoline hook has no link to name it, so the report names the
+ * signed target instead.
+ */
+static void attach_fail_message(char *buf, size_t cap, int err,
+				const struct prog_spec *failed)
+{
+	if (err == -E2BIG && failed && failed->target[0] &&
+	    strsprintf(buf, cap, "hook full: %s has no free slots",
+		       failed->target) >= 0)
+		return;
+	if (strscpy(buf, "attach or pin failed", cap) < 0 && cap)
+		buf[0] = '\0';
 }
 
 static const char *flag_str(const struct upatch *u)
@@ -1805,7 +1823,8 @@ static int attach_xdp_devices(int prog_fd, const struct prog_spec *spec,
 static int attach_and_pin_progs(const struct loader_ctx *cx,
 				size_t prog_desc_off, __u32 nr_progs,
 				const char *name,
-				const struct prog_spec *specs)
+				const struct prog_spec *specs,
+				const struct prog_spec **failed)
 {
 	char dir[PATH_MAX], serializers_dir[PATH_MAX + 16];
 	int grant __cleanup(pin_grant_close) = -1;
@@ -1820,6 +1839,8 @@ static int attach_and_pin_progs(const struct loader_ctx *cx,
 	int test_fd = -1;
 	int ret;
 
+	if (failed)
+		*failed = NULL;
 	if (nr_progs == 0) {
 		pr_warn("upatch carries no programs to attach");
 		return 0;
@@ -1937,6 +1958,8 @@ static int attach_and_pin_progs(const struct loader_ctx *cx,
 
 		link_fd = prog_attach_for_spec(inner_fd, spec);
 		if (link_fd < 0) {
+			if (failed)
+				*failed = spec;
 			if (kind_has_uprobe_target(spec->kind))
 				pr_err("attach prog %u (%s %s:%s): %s", i,
 				       attach_kind_name(spec->kind),
@@ -2754,15 +2777,18 @@ static int loader_run(struct signed_load *sl)
  */
 static int upatch_attach(const struct signed_load *sl)
 {
+	const struct prog_spec *failed = NULL;
+	char msg[sizeof(((struct op_report *)0)->message)];
 	int ret;
 
 	ret = attach_and_pin_progs(sl->cx, sl->prog_desc_off,
 				   sl->u->hdr.nr_progs, sl->upatch_name,
-				   sl->prog_specs);
+				   sl->prog_specs, &failed);
 	if (!ret)
 		return 0;
+	attach_fail_message(msg, sizeof(msg), ret, failed);
 	rep_fail(sl->rep, "link_create", cat_from_attach_err(ret),
-		 -xdp_attach_errno(ret), "attach or pin failed");
+		 -xdp_attach_errno(ret), msg);
 	return 1;
 }
 

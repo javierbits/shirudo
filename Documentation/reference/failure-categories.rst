@@ -160,6 +160,15 @@ Categories
        records the operation as ``skipped: module not loaded`` and
        continues.
      - Load the module or install the binary, then load again.
+   * - ``hook_full``
+     - ``link_create``
+     - ``E2BIG``. The trampoline hook has no free slot for the program:
+       the ``fentry``, ``fexit``, ``fmod_ret`` and ``lsm`` programs on a
+       kernel function share its 4 KiB image. The message names the hook
+       from the signed attach target, for example ``hook full:
+       file_open has no free slots``. The load was undone.
+     - Unload an upatch that attaches to the hook, or attach the program
+       to another hook. See :doc:`/operate/plan/scalability`.
    * - ``xdp_multibuf_unsupported``
      - ``link_create``
      - ``EMEDIUMTYPE``. A selected device has native XDP but does not

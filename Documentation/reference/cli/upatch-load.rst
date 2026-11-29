@@ -212,7 +212,7 @@ Exit status and failure categories
 ``eventlog_full``, ``already_loaded``, ``parser_rejected``,
 ``signature_rejected``, ``signature_unsupported``, ``lsm_denied``,
 ``verifier_rejected``, ``attach_target_missing``, ``binary_mismatch``,
-``attach_scope_mismatch``, ``xdp_multibuf_unsupported``,
+``attach_scope_mismatch``, ``hook_full``, ``xdp_multibuf_unsupported``,
 ``xdp_driver_refused``, ``xdp_device_occupied``, ``tpm_error`` and
 ``unknown``.
 :doc:`/reference/failure-categories` gives the cause and the action for
