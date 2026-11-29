@@ -973,7 +973,8 @@ theorem upatch_fields {ms : List (Str × JVal)} {isInit : Bool} {t : Top}
   · exact ⟨ums, hu, hn.resolve_left hne, hp.resolve_left hpe⟩
 
 /-- A load comes only from the line's own fields: its `type` of
-`upatch_load` and its `upatch` member's `name` and `payload_sha256`, or,
+`upatch_load` or `java_load` and its `upatch` member's `name` and
+`payload_sha256`, or,
 in an init record, an entry of its `set` that names both itself; either
 way a name and a payload `upatch_member_valid()` accepts. -/
 theorem load_from_fields {v : JVal} {evs : List Measured.Event}
@@ -1024,9 +1025,9 @@ theorem load_from_fields {v : JVal} {evs : List Measured.Event}
         cases he
   | _ => simp [readLine] at h
 
-/-- An unload comes only from the line's own `type` of `upatch_unload` and
-its `upatch` member's `name` and `payload_sha256`, a name and a payload
-`upatch_member_valid()` accepts. -/
+/-- An unload comes only from the line's own `type` of `upatch_unload` or
+`java_unload` and its `upatch` member's `name` and `payload_sha256`, a
+name and a payload `upatch_member_valid()` accepts. -/
 theorem unload_from_fields {v : JVal} {evs : List Measured.Event}
     (h : readLine v = some evs) {n p : Str}
     (he : Measured.Event.unload n p ∈ evs) :
