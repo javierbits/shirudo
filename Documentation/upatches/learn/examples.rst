@@ -95,19 +95,21 @@ the shields :src:`tools/put-shields` publishes, as
      - ``kprobe/netem_enqueue``
      - the packet's linear head is empty
    * - ``cve-2026-63984-rpl-detector.bpf.c``
-     - ``kprobe/ipv6_rpl_srh_decompress``
+     - ``fentry/ipv6_rpl_srh_decompress``
      - ``n + 1`` exceeds 127, the bound the fix introduces
 
 Each detector counts every call in a per-CPU ``activity`` counter and the
 calls that match its predicate in ``hits``. None of them refuses
-anything. They are ``kprobe`` programs and define
-``__TARGET_ARCH_x86``, so they need a target with ``CONFIG_KPROBES`` and
-``CONFIG_KPROBE_EVENTS`` on x86-64. ``manifest.json`` marks every
-predicate as ``source_derived_unvalidated``: derived from the fix, not
-checked against an exploit.
+anything. The e1000 and netem detectors are ``kprobe`` programs and
+define ``__TARGET_ARCH_x86``, so they need a target with
+``CONFIG_KPROBES`` and ``CONFIG_KPROBE_EVENTS`` on x86-64; the rpl
+detector attaches an ``fentry`` program, which needs the function in the
+kernel's BTF. ``manifest.json`` marks every predicate as
+``source_derived_unvalidated``: derived from the fix, not checked
+against an exploit.
 
-:doc:`/upatches/learn/kernel-fix-tutorial` takes the third detector from its fix
-to a package, as an ``fentry`` program.
+:doc:`/upatches/learn/kernel-fix-tutorial` takes the third detector from
+its fix to a package, as an ``fentry`` program.
 
 The directory also holds a mitigation, which the manifest does not
 list: ``cve-2026-31431-af-alg-block.bee`` builds

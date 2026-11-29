@@ -379,6 +379,14 @@ signed config image.
        call. The ``fmod_ret.s`` program fails the one call it is written
        for, the caller gets its error, the other two programs see that
        call, another call runs, and the unload detaches all three
+   * - ``t3121-rpl-detector``
+     - The CVE-2026-63984 RPL detector of ``upatches/kernel-cve``, built
+       from its shipped source. Its ``fentry`` program attaches to
+       ``ipv6_rpl_srh_decompress()``. RPL headers over a veth pair do not
+       move its ``activity`` counter while the receiving interface's
+       segment routing is off, a header of 127 addresses moves it once
+       that routing is on, a header of 128 addresses on this fixed
+       kernel is dropped before the call, and ``hits`` stays quiet
 
 ``tpm`` (4)
 ~~~~~~~~~~~

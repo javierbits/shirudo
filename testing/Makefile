@@ -118,7 +118,9 @@ TEST_VM_BUNDLE_SOURCES := $(sort $(wildcard \
 	$(ROOT)/testing/fixtures/decoders/* \
 	$(ROOT)/upatches/kernel-obs/*.c $(ROOT)/upatches/kernel-obs/*.h $(ROOT)/upatches/kernel-obs/*.list \
 		$(ROOT)/upatches/kernel-obs/*.py $(ROOT)/upatches/kernel-obs/Beefile \
-	$(ROOT)/upatches/kernel-obs/decoders/*))
+	$(ROOT)/upatches/kernel-obs/decoders/* \
+	$(ROOT)/upatches/kernel-cve/*.bee $(ROOT)/upatches/kernel-cve/manifest.json \
+		$(ROOT)/upatches/kernel-cve/sources/*/*/*))
 # The host's util/version_id.c is no input: every build of the host's
 # writes it, and the bundle's build writes its own.
 TEST_VM_BUNDLE_SOURCES := $(filter-out $(ROOT)/util/version_id.c,$(TEST_VM_BUNDLE_SOURCES))

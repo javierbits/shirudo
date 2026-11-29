@@ -82,11 +82,11 @@ hook that can change the outcome:
   itself. That parser is a larger piece of work than this tutorial.
 
 So this upatch records. ``ipv6_rpl_srh_decompress()`` is a global function
-that is present in the kernel's BTF, and ``n`` is its fourth argument. The
-shipped detector, ``cve-2026-63984-rpl-detector.bpf.c``, attaches a
-``kprobe`` there. This tutorial uses ``fentry`` instead, for three
-reasons: the program receives the arguments with their BTF types instead
-of raw registers, the verifier checks the program's prototype against the
+that is present in the kernel's BTF, and ``n`` is its fourth argument.
+The shipped detector, ``cve-2026-63984-rpl-detector.bpf.c``, attaches an
+``fentry`` program there, as this tutorial does, for three reasons: the
+program receives the arguments with their BTF types instead of raw
+registers, the verifier checks the program's prototype against the
 kernel's, and the test VM's kernel is built without kprobes.
 :doc:`/upatches/write/attach-kinds` compares the kinds.
 
