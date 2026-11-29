@@ -32,12 +32,20 @@ developers write on top of shirudo.
       complement traditional kernel live patching with a faster rollout
       and bridge kernel and userspace deployment cycles.
 
+      For example, the guide blocks CVE-2026-31431 in the kernel's
+      ``AF_ALG`` sockets and CVE-2026-114938 in the JDK's Base64
+      decoder on a running target, without a reboot.
+
    .. container::
 
       :doc:`System hardening <start/guides/system-hardening>`
 
       Sandboxes for containers, Kubernetes Pods and LLM agents, and
       kernel hardening implemented as upatches.
+
+      For example, the guide sandboxes an Apache and PHP server with the
+      ``app-sandbox`` upatch, so it runs only the programs and reaches
+      only the hosts the signed rules name.
 
    .. container::
 
@@ -47,6 +55,10 @@ developers write on top of shirudo.
       Data is collected and aggregated in BPF maps and pushed over
       OpenTelemetry into collectors.
 
+      For example, the guide records the programs a target executes, its
+      connections, DNS names and credential reads with the
+      ``kernel-obs`` upatch, and exports them over OpenTelemetry.
+
    .. container::
 
       Embedded and edge devices
@@ -54,6 +66,10 @@ developers write on top of shirudo.
       Devices that are hard to patch get upatches the same way servers
       do. shirudo runs on x86-64, arm64 and riscv64 and adds little to the
       trusted computing base beyond the kernel.
+
+      A device pulls the same signed upatches as a server; the
+      :doc:`system requirements <operate/plan/system-requirements>`
+      give the kernel, TPM and initrd it needs.
 
 Properties
 ----------
