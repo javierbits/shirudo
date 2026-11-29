@@ -1026,6 +1026,15 @@ Config activation and system inputs
      - Only a distinct runtime path joins a non-full set; duplicates,
        those two paths and overflow leave the count unchanged; earlier
        paths keep their order
+   * - ``image-guards``
+     - ``guard_name_matches()``, ``guard_map_check()``
+     - A map info and an expected map of any fields and names, and a
+       kernel read that fails with any errno, with and without an id
+       out-parameter
+     - A name is the object's when its first ``BPF_OBJ_NAME_LEN - 1``
+       bytes are equal; a refused read is its -errno; the map is refused
+       with ``-EPROTO`` unless it has an id and the expected type, sizes,
+       entries, flags and name; a match returns 0 and writes the id
    * - ``image-path``
      - ``image_path_valid()``
      - Up to 8 bytes
@@ -1935,7 +1944,7 @@ a proof covers.
    * - Files
      - Why no proof reads them
    * - :src:`util/bpm_cleanup.c`, :src:`util/bpm_install.c`,
-       :src:`util/harden.c`, :src:`util/identity.c`,
+       :src:`util/harden.c`,
        :src:`util/image_cache.c`, :src:`util/image_config.c`,
        :src:`util/image_guards.c`, :src:`util/image_keys.c`,
        :src:`util/image_runtime.c`, :src:`util/initrd.c`,
@@ -2098,9 +2107,8 @@ the 64 lowercase hex digits of its root file, has none either.
 Logic of the files without a proof that sits between their calls and
 could be proven, as neither a proof nor a fuzz target reads it:
 ``split_describe()`` and the match of ``keyring_holds_exactly()`` in
-:src:`util/keyring.c`; ``guard_map_check()`` of :src:`util/identity.c`
-and the guard link and program checks of :src:`util/image_guards.c`; the
-host match of
+:src:`util/keyring.c`; the guard link and program checks of
+:src:`util/image_guards.c`; the host match of
 ``tls_classical_host_allowed()`` in :src:`util/tls_openssl.c`;
 ``pin_index()`` and the pin set of :src:`util/upatch_pins.c`;
 ``rc_is()``, ``public_from_tss()`` and ``marshal_signature()`` of
