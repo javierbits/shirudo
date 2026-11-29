@@ -21,7 +21,6 @@
 /* The failure paths only log; the harness needs no journal. */
 void pr_err(const char *fmt, ...)
 {
-	(void)fmt;
 }
 
 static struct bpf_map_info fake_info[GUARD_MAP_COUNT];
@@ -41,7 +40,6 @@ int bpf_obj_get(const char *path)
 
 int close(int fd)
 {
-	(void)fd;
 	return 0;
 }
 
