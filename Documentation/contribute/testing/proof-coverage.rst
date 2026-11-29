@@ -1198,6 +1198,15 @@ Upatch format, metadata, and writers
        attempt to allocate a uprobe path, whose payload cannot fit
      - At least one name, each terminated inside the record's buffer,
        the names strictly rising, everything freed
+   * - ``upatch-pins``
+     - ``pin_index()``, ``upatch_pins_note()``, ``upatch_pins_loaded()``,
+       ``upatch_pins_complete()``
+     - Pin names of the accepted and refused forms of a link and an XDP
+       program index, one or two entries
+     - A pin is ``link`` or ``link_<n>`` or ``xdp_prog_<n>`` with a
+       canonical decimal ``n`` that fits ``__u32``; a note counts it and
+       keeps the lowest and highest index, two notes keep the bounds,
+       and loaded and complete read the counts back
    * - ``upatch-loader``
      - ``loader_lddw()``, ``sys_bpf_call()``, ``map_create_slot()``,
        ``map_update_slot()``, ``loader_store_source()``
@@ -1943,8 +1952,7 @@ a proof covers.
        :src:`util/kernel_prereq.c`, :src:`util/keyring.c`,
        :src:`util/preflight.c`, :src:`util/seal.c`,
        :src:`util/tamper.c`, :src:`util/upatch_maps.c`,
-       :src:`util/upatch_pins.c`, :src:`util/upatch_resolve.c`,
-       :src:`util/upatch_verify.c`
+       :src:`util/upatch_resolve.c`, :src:`util/upatch_verify.c`
      - Mostly calls into the kernel, which CBMC has no body for: files,
        extended attributes, mounts, the device mapper, keyrings,
        ``bpf()``, netlink, ``/proc`` and the process's own limits
@@ -2102,7 +2110,6 @@ could be proven, as neither a proof nor a fuzz target reads it:
 and the guard link and program checks of :src:`util/image_guards.c`; the
 host match of
 ``tls_classical_host_allowed()`` in :src:`util/tls_openssl.c`;
-``pin_index()`` and the pin set of :src:`util/upatch_pins.c`;
 ``rc_is()``, ``public_from_tss()`` and ``marshal_signature()`` of
 :src:`util/tpm.c`; the slot arithmetic of ``shirudo.page_slots()`` and
 ``shirudo.fixed_records()`` and the decoders' memory cap in
