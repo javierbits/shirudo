@@ -1032,6 +1032,13 @@ Config activation and system inputs
      - An accepted path is absolute, not ``/``, with no ``..`` component
        and no empty one but the last; every absolute path of plain
        components is accepted
+   * - ``image-guards-programs``
+     - ``guard_program_maps()``
+     - A program of 0 to 16 maps, one info of any id whose name is any
+       guard's or none's, and a map or info read that fails at any call
+     - 0 when every referenced guard map carries the id the table
+       recorded, ``-EPROTO`` for one that carries another, ``-EIO`` for
+       a failed open or read
    * - ``dm-names``
      - ``dm_name_ok()``, ``dm_device()``
      - Up to 7 bytes; names of 127 and 128 bytes, any 7 and then
@@ -1935,9 +1942,9 @@ a proof covers.
    * - Files
      - Why no proof reads them
    * - :src:`util/bpm_cleanup.c`, :src:`util/bpm_install.c`,
-       :src:`util/harden.c`, :src:`util/identity.c`,
+       :src:`util/harden.c`,
        :src:`util/image_cache.c`, :src:`util/image_config.c`,
-       :src:`util/image_guards.c`, :src:`util/image_keys.c`,
+       :src:`util/image_keys.c`,
        :src:`util/image_runtime.c`, :src:`util/initrd.c`,
        :src:`util/integrity.c`, :src:`util/java_agent.c`,
        :src:`util/kernel_prereq.c`, :src:`util/keyring.c`,
@@ -2098,9 +2105,8 @@ the 64 lowercase hex digits of its root file, has none either.
 Logic of the files without a proof that sits between their calls and
 could be proven, as neither a proof nor a fuzz target reads it:
 ``split_describe()`` and the match of ``keyring_holds_exactly()`` in
-:src:`util/keyring.c`; ``guard_map_check()`` of :src:`util/identity.c`
-and the guard link and program checks of :src:`util/image_guards.c`; the
-host match of
+:src:`util/keyring.c`; the guard link checks of
+:src:`util/image_guards.c`; the host match of
 ``tls_classical_host_allowed()`` in :src:`util/tls_openssl.c`;
 ``pin_index()`` and the pin set of :src:`util/upatch_pins.c`;
 ``rc_is()``, ``public_from_tss()`` and ``marshal_signature()`` of
