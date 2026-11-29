@@ -22,6 +22,7 @@ upatch-decoders		--unwind 2 --unwindset memchr.0:65,parse_decoders.0:3,harness.0
 upatch-policy-labels	--unwind 3 --unwindset policy_path_valid.0:257,path_valid.0:257 LEN=0,19,20,4187,4188,4189,8356
 upatch-policy-pattern	--unwind 15
 upatch-name		--unwind 33 --unwindset upatch_name_valid.0:251,long_name_valid.1:251
+upatch-checks	--unwind 5 --unwindset memcmp.0:257,memcpy.0:257,strlen.0:66,hex_decode.0:33,hex_decode.1:33,upatch_name_valid.0:20
 upatch-signed-sections	--refine-arithmetic --unwind 2 --unwindset parse_signed_sections.0:4,directory_broken.0:4,parse_decoders.0:0,parse_policy_labels.0:0 LEN=15,16,40,64
 upatch-signed-name	--refine-arithmetic --unwind 2 --unwindset parse_signed_sections.0:2,directory_broken.0:2,parse_decoders.0:2,parse_policy_labels.0:0 LEN=288
 upatch-prog-specs	--refine-arithmetic --memory-leak-check --malloc-may-fail --malloc-fail-null --unwind 3 --unwindset memchr.0:129,memcmp.0:129,strchr.0:129,strnlen.0:1,strlen.0:1,parse_uprobe_targets.0:0,parse_uprobe_targets.1:0,parse_kprobe_targets.0:0,parse_kprobe_syms.0:0,uprobe_valid.0:1,kprobe_multi_valid.0:1,strcmp.0:1 LEN=3,15,16,176

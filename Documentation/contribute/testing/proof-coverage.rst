@@ -1153,6 +1153,16 @@ Upatch format, metadata, and writers
        whose pin directory name, each dot two bytes, fits ``NAME_MAX``;
        an archive entry exactly for a name and ``.upatch``; a program
        name zero-padded, of the header's bytes or ``_`` in their place
+   * - ``upatch-checks``
+     - ``upatch_name_signed()``, ``upatch_member_valid()``,
+       ``prog_specs_xdp_classes()``
+     - A signed name equal to, differing from or absent beside the
+       header's name, with and without a map; archive names and a
+       64-digit hex digest; up to four programs of any kind and class
+       mask
+     - A name is signed exactly when the signed copy equals the header's;
+       a member is valid exactly for a valid name and a 32-byte digest in
+       hex; the class mask is the OR of the XDP programs' masks
    * - ``upatch-prog-specs``
      - ``prog_specs_parse()``, ``prog_specs_free()``
      - Tables of 3, 15, 16 and 176 bytes, as many programs as fit, every
@@ -2068,9 +2078,8 @@ proof: ``dns_name_valid()`` of :src:`util/string.c` at its limits of a
 round-trips; ``upatch_rodata_symbol_range()`` of
 :src:`util/upatch_rodata.c`, the range of ``.rodata`` the builder
 rewrites; ``chain_init_event()`` of :src:`util/chain.c` on a set that is
-not empty; ``upatch_name_signed()``, ``upatch_member_valid()`` and
-``prog_specs_xdp_classes()`` of :src:`util/upatch.c`; the reading of
-the eventlog behind boot restore in :src:`util/measured.c`,
+not empty; the reading of the eventlog behind boot restore in
+:src:`util/measured.c`,
 ``init_of_live()``, ``record_event()`` and the walk of
 ``verified_upatches()``, and that ``upatches_line()`` of
 :src:`util/eventlog.c` hands init the names and payloads whose events
