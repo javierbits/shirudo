@@ -867,6 +867,16 @@ Attestation, event logs, and TPM
      - Labels up to 66 bytes, outputs up to 64, any context
      - Reads and writes only what it is given; an oversized context or
        party is refused
+   * - ``tpm-writer-public``
+     - ``tpm_writer_public()``, the refusals of
+       ``tpm_public_marshal()``
+     - Every modulus, every marshalled structure, a buffer of 0 to 320
+       bytes
+     - The writer area is the fixed RSA-3072 template around the
+       modulus; an invalid policy length or key type is ``-EINVAL``, a
+       short buffer ``-E2BIG``, and a refusal writes neither the output
+       nor the length. The bytes a successful marshal writes are the
+       ``tpm-wire`` fuzz target's
    * - ``attest-fields``
      - ``record_word()``
      - Up to 16 characters
@@ -2063,9 +2073,7 @@ proof.
 Of the other files the proofs read in part, these functions have no
 proof: ``dns_name_valid()`` of :src:`util/string.c` at its limits of a
 63-byte label and a 253-byte name, as names that long take CBMC past
-8 GB; ``tpm_public_marshal()`` and ``tpm_writer_public()`` of
-:src:`util/tpm_wire.c`, the first of which the ``tpm-wire`` fuzz target
-round-trips; ``upatch_rodata_symbol_range()`` of
+8 GB; ``upatch_rodata_symbol_range()`` of
 :src:`util/upatch_rodata.c`, the range of ``.rodata`` the builder
 rewrites; ``chain_init_event()`` of :src:`util/chain.c` on a set that is
 not empty; ``upatch_name_signed()``, ``upatch_member_valid()`` and

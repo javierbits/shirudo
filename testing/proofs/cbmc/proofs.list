@@ -50,6 +50,7 @@ tpm-attest		--unwind 1 --unwindset memcpy.0:35,bytes_at.0:35
 tpm-signer		--unwind 35
 tpm-public		--slice-formula --unwind 1 LEN=0-1
 tpm-digest		--unwind 2 --object-bits 12
+tpm-writer-public	--unwind 4 --unwindset memcpy.0:385,memcmp.0:385
 tpm-kdf			--unwind 3 --unwindset strlen.0:68 --object-bits 12 -DLABEL_MAX=66 -DOUT_MAX=64
 attest-fields		--unwind 18 LEN=0-16
 attest-replay-model	--slice-formula --unwind 20 --unwindset memneq_explicit.0:33,strlen.0:70 LEN=1-3
