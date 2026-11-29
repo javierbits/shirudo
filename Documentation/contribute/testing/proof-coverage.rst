@@ -1766,10 +1766,11 @@ Attestation, event logs, and TPM
        ``Shirudo.Measured`` folds, whatever its other fields hold;
        ``load_from_fields``, ``unload_from_fields``, ``init_from_type``:
        from any line, a load or an unload comes only from that line's
-       ``type`` and ``upatch`` member, or from an entry of an init
-       record's ``set`` that names both its fields, each with a name and
-       a payload ``upatch_member_valid()`` accepts, and an init event only
-       from a ``type`` of ``init``
+       ``type`` (``upatch_load``, ``java_load``, ``upatch_unload`` or
+       ``java_unload``) and ``upatch`` member, or from an entry of an
+       init record's ``set`` that names both its fields, each with a name
+       and a payload ``upatch_member_valid()`` accepts, and an init event
+       only from a ``type`` of ``init``
      - ``json_parse()`` hands over the members as the line holds them,
        its strings as ``Shirudo.JsonString`` proves them read; names
        ``upatch_name_valid()`` accepts and 64 hex digits from the

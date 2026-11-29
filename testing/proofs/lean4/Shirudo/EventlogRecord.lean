@@ -60,6 +60,8 @@ def kPayload : Str := Events.ascii "payload_sha256"
 def tInit : Str := Events.ascii "init"
 def tLoad : Str := Events.ascii "upatch_load"
 def tUnload : Str := Events.ascii "upatch_unload"
+def tJavaLoad : Str := Events.ascii "java_load"
+def tJavaUnload : Str := Events.ascii "java_unload"
 
 /-- What `parse_string()` writes into a buffer of `cap` bytes: a string
 without a NUL, which the parser never decodes, and room for its own. -/
@@ -176,9 +178,11 @@ def upatchesLine (isInit : Bool) : JVal → Option (List Measured.Event)
     | none => none
     | some t =>
       if isInit then some (.init :: t.loads.map fun p => .load p.1 p.2)
-      else if t.type = tLoad || t.type = tUnload then
+      else if t.type = tLoad || t.type = tUnload ||
+              t.type = tJavaLoad || t.type = tJavaUnload then
         if t.upatchSeen && memberValid t.name t.payload then
-          some [if t.type = tLoad then .load t.name t.payload
+          some [if t.type = tLoad || t.type = tJavaLoad then
+              .load t.name t.payload
             else .unload t.name t.payload]
         else none
       else some []
@@ -443,6 +447,8 @@ theorem tInit_fits : fits tInit 32 = true := by decide
 theorem tLoad_ne_init : tLoad ≠ tInit := by decide
 theorem tUnload_ne_init : tUnload ≠ tInit := by decide
 theorem tUnload_ne_load : tUnload ≠ tLoad := by decide
+theorem tUnload_ne_java_load : tUnload ≠ tJavaLoad := by decide
+theorem tUnload_ne_java_unload : tUnload ≠ tJavaUnload := by decide
 
 theorem reason_skips (reason : Option Str) :
     ((reasonMembers reason).map Prod.fst).all Skips = true := by
@@ -503,7 +509,7 @@ theorem read_upatch (load : Bool) (name payload digest ts bootId : Str)
   dsimp only
   rw [htop]
   cases load
-  · simp [hmv, tUnload_ne_load]
+  · simp [hmv, tUnload_ne_load, tUnload_ne_java_load, tUnload_ne_java_unload]
   · simp [hmv]
 
 /-- The entries of a written set: each taken, the buffers cleared. -/
@@ -656,6 +662,7 @@ upatch event, whatever members follow its first ones. -/
 theorem read_other (type digest ts bootId : Str) (rest : List (Str × JVal))
     (ht : fits type 32 = true) (hb : fits bootId 64 = true)
     (hi : type ≠ tInit) (hl : type ≠ tLoad) (hu : type ≠ tUnload)
+    (hjl : type ≠ tJavaLoad) (hju : type ≠ tJavaUnload)
     (hr : (rest.map Prod.fst).all Skips = true) :
     readLine (.obj (openMembers type digest ts bootId ++ rest)) = some [] := by
   have hwalk := walk_open type digest ts bootId rest ht hb
@@ -673,7 +680,7 @@ theorem read_other (type digest ts bootId : Str) (rest : List (Str × JVal))
   unfold upatchesLine
   dsimp only
   rw [htop]
-  simp [hl, hu]
+  simp [hl, hu, hjl, hju]
 
 /-- A key revocation reads back as no upatch event. -/
 theorem read_key (digest ts bootId fingerprint cert : Str)
@@ -681,7 +688,7 @@ theorem read_key (digest ts bootId fingerprint cert : Str)
     readLine (keyRecord digest ts bootId fingerprint cert) =
       some (Measured.Record.events .other) :=
   read_other _ digest ts bootId _ (by decide) hb (by decide) (by decide)
-    (by decide)
+    (by decide) (by decide) (by decide)
     (by
       show ([Events.ascii "key"] : List Str).all Skips = true
       decide)
@@ -692,7 +699,7 @@ theorem read_tree (digest ts bootId op id operation chain : Str) (seq : Int)
     readLine (treeRecord digest ts bootId op id operation chain seq) =
       some (Measured.Record.events .other) :=
   read_other _ digest ts bootId _ (by decide) hb (by decide) (by decide)
-    (by decide)
+    (by decide) (by decide) (by decide)
     (by
       show ([Events.ascii "tree", Events.ascii "chain"] : List Str).all
         Skips = true
@@ -893,9 +900,11 @@ theorem readLine_obj {ms : List (Str × JVal)} {evs : List Measured.Event}
     ∃ w t, ms.foldlM walkMember {} = some w ∧
       ms.foldlM (topMember (decide (w.type = tInit))) {} = some t ∧
       (w.type = tInit → evs = .init :: t.loads.map fun q => .load q.1 q.2) ∧
-      (w.type ≠ tInit → (t.type = tLoad ∨ t.type = tUnload) ∧
+      (w.type ≠ tInit → (t.type = tLoad ∨ t.type = tUnload ∨
+          t.type = tJavaLoad ∨ t.type = tJavaUnload) ∧
         t.upatchSeen = true ∧ memberValid t.name t.payload = true ∧
-        evs = [if t.type = tLoad then .load t.name t.payload
+        evs = [if t.type = tLoad || t.type = tJavaLoad then
+            .load t.name t.payload
           else .unload t.name t.payload] ∨ evs = []) := by
   cases hw : ms.foldlM walkMember {} with
   | none => simp [readLine, hw] at h
@@ -919,10 +928,12 @@ theorem readLine_obj {ms : List (Str × JVal)} {evs : List Measured.Event}
         refine ⟨w, t, rfl, by rw [hd]; exact ht, fun h' => absurd h' hi, ?_⟩
         intro _
         simp only [upatchesLine, ht, Bool.false_eq_true, ite_false] at h
-        by_cases hlu : t.type = tLoad ∨ t.type = tUnload
-        · have hlu' : (decide (t.type = tLoad) || decide (t.type = tUnload)) =
-              true := by
-            rcases hlu with h1 | h1 <;> simp [h1]
+        by_cases hlu : t.type = tLoad ∨ t.type = tUnload ∨
+            t.type = tJavaLoad ∨ t.type = tJavaUnload
+        · have hlu' : (decide (t.type = tLoad) || decide (t.type = tUnload) ||
+              decide (t.type = tJavaLoad) ||
+              decide (t.type = tJavaUnload)) = true := by
+            rcases hlu with h1 | h1 | h1 | h1 <;> simp [h1]
           simp only [hlu', ite_true] at h
           by_cases hok : t.upatchSeen = true ∧ memberValid t.name t.payload = true
           · left
@@ -935,10 +946,11 @@ theorem readLine_obj {ms : List (Str × JVal)} {evs : List Measured.Event}
                 simp_all
             simp [hok'] at h
         · right
-          have hlu' : (decide (t.type = tLoad) || decide (t.type = tUnload)) =
-              false := by
+          have hlu' : (decide (t.type = tLoad) || decide (t.type = tUnload) ||
+              decide (t.type = tJavaLoad) ||
+              decide (t.type = tJavaUnload)) = false := by
             simp only [not_or] at hlu
-            simp [hlu.1, hlu.2]
+            simp [hlu.1, hlu.2.1, hlu.2.2.1, hlu.2.2.2]
           simp only [hlu', Bool.false_eq_true, ite_false, Option.some.injEq] at h
           exact h.symm
 
@@ -968,7 +980,7 @@ theorem load_from_fields {v : JVal} {evs : List Measured.Event}
     (h : readLine v = some evs) {n p : Str}
     (he : Measured.Event.load n p ∈ evs) :
     memberValid n p = true ∧ ∃ ms, v = .obj ms ∧
-      (UpatchFields ms tLoad n p ∨
+      (UpatchFields ms tLoad n p ∨ UpatchFields ms tJavaLoad n p ∨
         ((kType, .str tInit) ∈ ms ∧ SetEntry ms n p)) := by
   cases v with
   | obj ms =>
@@ -983,18 +995,31 @@ theorem load_from_fields {v : JVal} {evs : List Measured.Event}
       obtain ⟨hmv, -, hset⟩ := hi.loads q hq
       have htype := walk_type hw
       rw [hwi] at htype
-      exact ⟨hmv, ms, rfl, Or.inr ⟨str_mem_of_type (by decide) htype, hset⟩⟩
+      exact ⟨hmv, ms, rfl, Or.inr (Or.inr
+        ⟨str_mem_of_type (by decide) htype, hset⟩)⟩
     · rcases hother hwi with ⟨hlu, -, hmv, hevs⟩ | hevs
       · rw [hevs] at he
-        by_cases hl : t.type = tLoad
-        · simp only [hl, ite_true, List.mem_singleton,
+        by_cases hl : t.type = tLoad ∨ t.type = tJavaLoad
+        · have hl' : (decide (t.type = tLoad) ||
+              decide (t.type = tJavaLoad)) = true := by
+            rcases hl with h1 | h1 <;> simp [h1]
+          simp only [hl', ite_true, List.mem_singleton,
             Measured.Event.load.injEq] at he
           obtain ⟨rfl, rfl⟩ := he
-          refine ⟨hmv, ms, rfl, Or.inl ⟨?_, upatch_fields hi hmv⟩⟩
-          have := hi.type
-          rw [hl] at this
-          exact str_mem_of_type (by decide) this
-        · simp [hl] at he
+          rcases hl with h1 | h1
+          · refine ⟨hmv, ms, rfl, Or.inl ⟨?_, upatch_fields hi hmv⟩⟩
+            have := hi.type
+            rw [h1] at this
+            exact str_mem_of_type (by decide) this
+          · refine ⟨hmv, ms, rfl, Or.inr (Or.inl ⟨?_, upatch_fields hi hmv⟩)⟩
+            have := hi.type
+            rw [h1] at this
+            exact str_mem_of_type (by decide) this
+        · have hl' : (decide (t.type = tLoad) ||
+              decide (t.type = tJavaLoad)) = false := by
+            simp only [Bool.or_eq_false_iff, decide_eq_false_iff_not]
+            exact ⟨fun h => hl (Or.inl h), fun h => hl (Or.inr h)⟩
+          simp [hl'] at he
       · rw [hevs] at he
         cases he
   | _ => simp [readLine] at h
@@ -1005,7 +1030,8 @@ its `upatch` member's `name` and `payload_sha256`, a name and a payload
 theorem unload_from_fields {v : JVal} {evs : List Measured.Event}
     (h : readLine v = some evs) {n p : Str}
     (he : Measured.Event.unload n p ∈ evs) :
-    memberValid n p = true ∧ ∃ ms, v = .obj ms ∧ UpatchFields ms tUnload n p := by
+    memberValid n p = true ∧ ∃ ms, v = .obj ms ∧
+      (UpatchFields ms tUnload n p ∨ UpatchFields ms tJavaUnload n p) := by
   cases v with
   | obj ms =>
     obtain ⟨w, t, hw, ht, hinit, hother⟩ := readLine_obj h
@@ -1015,16 +1041,32 @@ theorem unload_from_fields {v : JVal} {evs : List Measured.Event}
       simp at he
     · rcases hother hwi with ⟨hlu, -, hmv, hevs⟩ | hevs
       · rw [hevs] at he
-        by_cases hl : t.type = tLoad
-        · simp [hl] at he
-        · have hu : t.type = tUnload := hlu.resolve_left hl
-          simp only [hl, ite_false, List.mem_singleton,
-            Measured.Event.unload.injEq] at he
+        by_cases hl : t.type = tLoad ∨ t.type = tJavaLoad
+        · have hl' : (decide (t.type = tLoad) ||
+              decide (t.type = tJavaLoad)) = true := by
+            rcases hl with h1 | h1 <;> simp [h1]
+          simp [hl'] at he
+        · have hl' : (decide (t.type = tLoad) ||
+              decide (t.type = tJavaLoad)) = false := by
+            simp only [Bool.or_eq_false_iff, decide_eq_false_iff_not]
+            exact ⟨fun h => hl (Or.inl h), fun h => hl (Or.inr h)⟩
+          have hu : t.type = tUnload ∨ t.type = tJavaUnload := by
+            rcases hlu with h1 | h1 | h1 | h1
+            · exact absurd h1 (hl ∘ Or.inl)
+            · exact Or.inl h1
+            · exact absurd h1 (hl ∘ Or.inr)
+            · exact Or.inr h1
+          simp only [hl', List.mem_singleton] at he
           obtain ⟨rfl, rfl⟩ := he
-          refine ⟨hmv, ms, rfl, ?_, upatch_fields hi hmv⟩
-          have := hi.type
-          rw [hu] at this
-          exact str_mem_of_type (by decide) this
+          rcases hu with h1 | h1
+          · refine ⟨hmv, ms, rfl, Or.inl ⟨?_, upatch_fields hi hmv⟩⟩
+            have := hi.type
+            rw [h1] at this
+            exact str_mem_of_type (by decide) this
+          · refine ⟨hmv, ms, rfl, Or.inr ⟨?_, upatch_fields hi hmv⟩⟩
+            have := hi.type
+            rw [h1] at this
+            exact str_mem_of_type (by decide) this
       · rw [hevs] at he
         cases he
   | _ => simp [readLine] at h
@@ -1042,7 +1084,7 @@ theorem init_from_type {v : JVal} {evs : List Measured.Event}
       exact ⟨ms, rfl, str_mem_of_type (by decide) htype⟩
     · rcases hother hwi with ⟨-, -, -, hevs⟩ | hevs
       · rw [hevs] at he
-        by_cases hl : t.type = tLoad <;> simp [hl] at he
+        split at he <;> simp at he
       · rw [hevs] at he
         cases he
   | _ => simp [readLine] at h
