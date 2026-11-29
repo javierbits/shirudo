@@ -1316,6 +1316,15 @@ Upatch format, metadata, and writers
      - Accepted exactly as the chunk asked for, by index, count, page and
        cursors, of this invocation and format, naming no more bytes than
        a chunk carries; ``-EINVAL`` without a chunk or for invocation 0
+   * - ``seal-labels``
+     - ``seal_same()``, ``seal_inherit()``, ``seal_fsealed()``
+     - Every stored label of a parent and child: none, 64 bytes,
+       another size, ENODATA, ENOTSUP, ERANGE or another errno; a
+       failing write
+     - A child is authorized exactly when the parent's 64-byte label
+       equals it; a missing or other-sized parent label authorizes none;
+       inherit copies the label or reports the read or write error;
+       sealed is true for a label of any size
 
 .. _cbmc-coverage-cli:
 
@@ -1941,7 +1950,7 @@ a proof covers.
        :src:`util/image_runtime.c`, :src:`util/initrd.c`,
        :src:`util/integrity.c`, :src:`util/java_agent.c`,
        :src:`util/kernel_prereq.c`, :src:`util/keyring.c`,
-       :src:`util/preflight.c`, :src:`util/seal.c`,
+       :src:`util/preflight.c`,
        :src:`util/tamper.c`, :src:`util/upatch_maps.c`,
        :src:`util/upatch_pins.c`, :src:`util/upatch_resolve.c`,
        :src:`util/upatch_verify.c`
@@ -2106,8 +2115,7 @@ host match of
 ``rc_is()``, ``public_from_tss()`` and ``marshal_signature()`` of
 :src:`util/tpm.c`; the slot arithmetic of ``shirudo.page_slots()`` and
 ``shirudo.fixed_records()`` and the decoders' memory cap in
-:src:`util/upatch_decode.c`; and the label comparisons of
-:src:`util/seal.c`.
+:src:`util/upatch_decode.c`.
 
 Within the operator's package builder and publisher, the proofs cover the
 tar header, the member names, the Beefile's values, lines, names, fixes
