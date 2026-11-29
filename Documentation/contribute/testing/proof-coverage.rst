@@ -2095,6 +2095,18 @@ target trusts, nor ``keys_set_digest()`` and ``keys_anchor_digest()``:
 the proofs of that file cover the vouch alone. ``read_root()`` of
 :src:`util/config_image.c`, which takes the root of a config image from
 the 64 lowercase hex digits of its root file, has none either.
+
+Four of those gaps are the environment's, not the code's. The proof
+workflow installs the headers of libcurl, OpenSSL and zlib alone, so no
+harness includes :src:`util/tpm.c`, whose ``tpm_internal.h`` takes
+``<tss2/tss2_esys.h>`` and ``<tss2/tss2_tctildr.h>``, nor the LuaJIT
+decoders of :src:`util/upatch_decode.c`, whose ``<lua.h>``,
+``<lualib.h>`` and ``<luajit.h>`` it lacks.
+``tls_classical_host_allowed()`` reads the signed config and libcurl's
+URL, which ``t8005-tls-policy`` drives. And ``chain_init_event()`` is
+proven on the empty set alone, where a set that is not empty sorts
+itself and formats a listing of heap-determined length.
+
 Logic of the files without a proof that sits between their calls and
 could be proven, as neither a proof nor a fuzz target reads it:
 ``split_describe()`` and the match of ``keyring_holds_exactly()`` in
