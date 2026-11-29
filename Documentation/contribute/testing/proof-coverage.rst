@@ -190,6 +190,15 @@ Strings, hex, paths, and file I/O
        they fit, else ``-ENAMETOOLONG``, with an empty string from
        ``path_join()``; no second slash after a key directory that ends
        in one, and ``-EINVAL`` without a buffer, a directory or a file
+   * - ``paths-keys``
+     - ``key_paths()``, ``keys_dir_resolve()``
+     - Directories up to 2 bytes or ``NULL``, key and certificate
+       buffers from 0 to 38 bytes, an environment of up to 2 bytes or
+       ``NULL``
+     - The signing key and certificate paths under the directory, with
+       one slash, terminated, exactly when both fit, else ``-EINVAL``
+       or ``-ENAMETOOLONG``; a directory argument wins over the
+       environment, which wins over the default
    * - ``paths-pin``
      - ``upatch_pin_path()``
      - A name and up to two parts of a byte each or none, buffers of 0,
@@ -2030,10 +2039,9 @@ refusal of a short read have no proof, nor have the readers of whole
 files, which go to the kernel.
 
 Of :src:`util/paths.c` and :src:`util/serializer.c` the proofs cover the
-functions the table names. ``key_paths()``, which calls
-``format_key_path()`` twice, ``keys_dir_resolve()`` and
-``path_exists()``, and the serializer's lock and invocation number, which
-go to the environment or the kernel, have none, and neither has the loop
+functions the table names. ``path_exists()``, which goes to the kernel,
+and the serializer's lock and invocation number, which go to the
+environment or the kernel, have none, and neither has the loop
 of :src:`util/upatch_maps.c` that puts a page together from the chunks
 ``serial_chunk_validate()`` accepted. ``edit_distance()`` of
 :src:`util/similar.c` is proven on strings of up to 3 bytes: at its
