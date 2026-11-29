@@ -1034,8 +1034,9 @@ Config activation and system inputs
        components is accepted
    * - ``image-guards-programs``
      - ``guard_program_maps()``
-     - A program of 0 to 16 maps, one info of any id whose name is any
-       guard's or none's, and a map or info read that fails at any call
+     - One program of 0, 1 or 3 maps; a map named as a guard's, as one
+       past ``BPF_OBJ_NAME_LEN``, or as none's, with its recorded id or
+       another; a map that fails to open or to read
      - 0 when every referenced guard map carries the id the table
        recorded, ``-EPROTO`` for one that carries another, ``-EIO`` for
        a failed open or read
