@@ -52,6 +52,7 @@
 #include "util/json.h"
 #include "util/kernel_abi.h"
 #include "util/identity.h"
+#include "util/initrd.h"
 #include "util/keyring.h"
 #include "util/tpm.h"
 #include "util/log.h"
@@ -2326,7 +2327,7 @@ static void label_pattern(const struct upatch_policy_label_entry *entry,
  * From the copy the kernel's signature check covered, not from the file
  * again, which may hold other labels by now.
  */
-static void apply_policy_labels(const struct upatch *u)
+void upatch_apply_policy_labels(const struct upatch *u)
 {
 	struct upatch_policy_label_header header;
 	struct upatch_policy_label_entry entry;
@@ -2793,7 +2794,8 @@ static int signed_load_run(struct signed_load *sl)
 			 "cannot record the payload on the pin directory; the load was undone");
 		return 1;
 	}
-	apply_policy_labels(u);
+	if (!in_initrd())
+		upatch_apply_policy_labels(u);
 
 	pr_audit("upatch load: %s loaded, %u programs, keyring %d",
 		 sl->upatch_name, u->hdr.nr_progs, (int)sl->serial);

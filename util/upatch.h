@@ -239,6 +239,13 @@ int upatch_remove(const char *path);
 int upatch_install_fd(const char *path, int fd);
 int upatch_remove_fd(const char *path, int fd);
 
+/*
+ * OR the signed policy labels of u into the files they name. The paths
+ * are absolute in the root file system, so boot restore applies them
+ * from the root phase, after the switch, and not from the initrd.
+ */
+void upatch_apply_policy_labels(const struct upatch *u);
+
 /* A missing optional kprobe module permits tree projection advancement. */
 #define UPATCH_INSTALL_TARGET_MISSING	2
 

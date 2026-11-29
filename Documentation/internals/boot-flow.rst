@@ -104,7 +104,10 @@ the switch to the root file system. It needs
    seal label, one that is not a valid artifact, or one whose load the
    eventlog does not record as still loaded, is ignored. The
    first failure stops the restore; upatches restored before it stay
-   loaded.
+   loaded. The signed policy labels name absolute files in the root file
+   system, which is not the initrd's root, so the initrd does not apply
+   them: ``shirudo.service`` applies them from the archive when it runs
+   ``init`` again in the root phase.
 #. Bind the measurement register, extend it with one ``init`` event that
    covers the trust set, the restored set and the tree root, extend
    PCR 9 with the anchor, and write the record to

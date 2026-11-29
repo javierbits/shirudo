@@ -291,7 +291,8 @@ signed config image.
        maps; a path with a pattern labels the regular files of its
        directory that match, also over a preexisting xattr, and neither
        a directory nor the target of a symbolic link that matches, nor
-       a file that does not match
+       a file that does not match; an ``init`` run from the root phase
+       applies a removed label from the archive again
    * - ``t3110-double-load``
      - A second load of a loaded upatch is refused as ``already_loaded``
    * - ``t3111-xdp``

@@ -1137,14 +1137,23 @@ static int boot_restore_locked(bool recorded,
 			goto next;
 		}
 		measured_upatch_of(&set[cnt], &u);
-		upatch_close(&u);
 		if (!measured_holds(measured, set[cnt].name,
 				    set[cnt].payload_hex)) {
 			pr_warn("boot-restore: %s is archived without a "
 				"record of its load (returned or foreign "
 				"entry); ignored", names[i]->d_name);
+			upatch_close(&u);
 			goto next;
 		}
+		/*
+		 * The policy labels name absolute files in the root file
+		 * system. The initrd's root is not that root, so the root
+		 * phase, which runs after the switch, applies them from
+		 * every archive it accepts.
+		 */
+		if (!in_initrd())
+			upatch_apply_policy_labels(&u);
+		upatch_close(&u);
 		if (set[cnt].type == UPATCH_TYPE_JAVA) {
 			ret = java_restore(set[cnt].name, path, recorded);
 			if (!ret)

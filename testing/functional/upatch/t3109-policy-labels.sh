@@ -96,4 +96,21 @@ assert policy("ordinary") == 0xe
 PY
 '
 
+# The archive is what a boot restore reads, and init runs again from the
+# root phase after the switch. Its walk applies the signed labels, which
+# name absolute files in the root file system, so a label the test
+# removed comes back; the 0x8 this test set before the load is not in the
+# archive and stays gone.
+test_expect_success 'a repeated init restores a removed label from the archive' '
+	"$PROBE" remove-policy "$WORK/ordinary" &&
+	"$SHIRUDO_BIN" init >"$WORK/init.log" 2>&1 &&
+	python3 - "$WORK/ordinary" <<'"'"'PY'"'"'
+import os
+import sys
+
+value = os.getxattr(sys.argv[1], "security.bpf.shirudo.policy")
+assert int.from_bytes(value, byteorder=sys.byteorder) == 0x6, value
+PY
+'
+
 test_done
