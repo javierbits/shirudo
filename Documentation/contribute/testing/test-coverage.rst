@@ -729,6 +729,12 @@ signed config image.
        renamed or opened, and the second mount is not unmounted,
        remounted or mounted over; each refusal is counted, and nothing
        reaches the namespace of ``init``
+   * - ``t6160-bpffs-unit-namespace``
+     - A systemd unit with ``PrivateTmp=yes`` and an ``unshare -m
+       --propagation private`` shell hold copies of ``/run`` and the
+       private bpffs in a mount namespace of their own and unmount the
+       copy: both succeed, ``BpffsUmountAbove`` does not move, and the
+       host's guard stays up
 
 ``bpm`` (7)
 ~~~~~~~~~~~
@@ -1397,7 +1403,8 @@ The threats are those of :doc:`/security/threat-model`.
      - ``t4001``, ``t4003``, ``t4004``, ``t4102``, ``t9105``, ``t9112``
    * - T10 An attempt that leaves no trace
      - ``t6003``, ``t6108``, ``t6118``, ``t6119``, ``t6120``,
-       ``t6121``, ``t6124``, ``t6126``, ``t6135``, ``t6137``, ``t6158``
+       ``t6121``, ``t6124``, ``t6126``, ``t6135``, ``t6137``,
+       ``t6158``, ``t6160``
    * - T11 Image-mode config and executable substitution
      - ``t5001``, ``t5002``, ``t5003``, ``t5006``, ``t5008``,
        ``t5101``, ``t5102``, ``t5103``, ``t5104``, ``t6112``,
@@ -1423,7 +1430,7 @@ tests assert that a refusal moves its counter:
    * - ``ObjGet``, ``PinUnlink``, ``PinRename``, ``BpffsUmount``
      - ``t6108``, ``t6159``
    * - ``BpffsUmountAbove``
-     - ``t6120``, ``t6155``, ``t6158``
+     - ``t6120``, ``t6155``, ``t6158``, ``t6160``
    * - ``BpffsMount``
      - ``t6158``, ``t6159``
    * - ``PinEntry``
