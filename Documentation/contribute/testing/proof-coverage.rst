@@ -1032,6 +1032,14 @@ Config activation and system inputs
      - An accepted path is absolute, not ``/``, with no ``..`` component
        and no empty one but the last; every absolute path of plain
        components is accepted
+   * - ``image-guards-maps``
+     - ``guard_map_ids()``
+     - The guard map table, every map's info matching it or the one at
+       any index differing in its type, and a pin or info read that
+       fails at any index
+     - 0 and every map's id in table order when all match; ``-EPROTO``
+       for a differing map, ``-EIO`` for a failed pin open or read; the
+       ids from the first failure on are left alone
    * - ``dm-names``
      - ``dm_name_ok()``, ``dm_device()``
      - Up to 7 bytes; names of 127 and 128 bytes, any 7 and then
@@ -1935,9 +1943,9 @@ a proof covers.
    * - Files
      - Why no proof reads them
    * - :src:`util/bpm_cleanup.c`, :src:`util/bpm_install.c`,
-       :src:`util/harden.c`, :src:`util/identity.c`,
+       :src:`util/harden.c`,
        :src:`util/image_cache.c`, :src:`util/image_config.c`,
-       :src:`util/image_guards.c`, :src:`util/image_keys.c`,
+       :src:`util/image_keys.c`,
        :src:`util/image_runtime.c`, :src:`util/initrd.c`,
        :src:`util/integrity.c`, :src:`util/java_agent.c`,
        :src:`util/kernel_prereq.c`, :src:`util/keyring.c`,
